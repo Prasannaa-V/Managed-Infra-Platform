@@ -1,0 +1,14 @@
+node_modules
+dist
+.git
+.gitignore
+README.md
+*.log
+.env
+.env.local
+.DS_Store
+.turbo
+.next
+out
+*.swp
+*.swo

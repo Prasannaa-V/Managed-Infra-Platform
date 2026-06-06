@@ -1,0 +1,23 @@
+{
+  "name": "@mip/db",
+  "version": "0.0.1",
+  "description": "Database layer",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "migrate": "psql $DATABASE_URL -f schema.sql",
+    "seed": "node dist/seed.js"
+  },
+  "dependencies": {
+    "@mip/utils": "workspace:*",
+    "@mip/types": "workspace:*",
+    "pg": "^8.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/pg": "^8.11.0",
+    "typescript": "^5.3.3"
+  }
+}

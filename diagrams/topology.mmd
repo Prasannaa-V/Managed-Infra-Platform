@@ -1,0 +1,93 @@
+flowchart TD
+  %% High-fidelity topology for final architecture
+  subgraph EXTERNAL[External]
+    GH["Git Provider - GitHub/GitLab"]
+    Users["End Users - Clients / Browsers"]
+    DNS["DNS / Domain Providers"]
+  end
+
+  subgraph CONTROL[Control Plane]
+    CP_API["API Server"]
+    CP_WEB["Webhook Receiver"]
+    CP_AUTH["Auth & RBAC"]
+    CP_SCHED["Scheduler & Priority Queue"]
+    DB["Postgres"]
+  end
+
+  subgraph QUEUE[Queue Layer]
+    REDIS["Redis / Stream"]
+    KAFKA["Optional Kafka"]
+  end
+
+  subgraph WORKERS[Worker Fleet]
+    ORCH["Orchestrator / Build Scheduler"]
+    SandboxMgr["Sandbox Manager - OCI / Firecracker"]
+    subgraph Pool[Builder Pool]
+      B1["Builder Container / Pod"]
+      B2["Builder Container / Pod"]
+      Bn["Builder Container / Pod"]
+    end
+    Cache["Build Cache / Registry Cache"]
+  end
+
+  subgraph STORAGE[Storage & CDN]
+    S3["S3 / MinIO (Object Storage)"]
+    CDN["CDN / Edge Cache"]
+    ArtifactDB["Artifact metadata (Postgres)"]
+  end
+
+  subgraph EDGE[Edge & Runtime]
+    LB["Load Balancer"]
+    Router["Edge Router"]
+    RuntimePool["Runtime Pool - Node / Functions"]
+    CertMgr["ACME / Cert Manager"]
+  end
+
+  subgraph OBS[Observability & Security]
+    Logs["Logs - ELK / Loki / S3"]
+    Metrics["Metrics - Prometheus / Grafana"]
+    Traces["Traces - Jaeger / OpenTelemetry"]
+    Secrets["Secrets - Vault / KMS"]
+  end
+
+  subgraph UI[Developer Tools]
+    DASH["Dashboard / Console"]
+    CLI["CLI / SDK"]
+  end
+
+  GH -->|push / PR events| CP_WEB
+  CP_WEB -->|validate signature, normalize payload| CP_API
+  CP_API --> CP_AUTH
+  CP_API --> DB
+  CP_API -->|enqueue build request| REDIS
+  REDIS --> ORCH
+  ORCH --> Pool
+  Pool --> SandboxMgr
+  SandboxMgr -->|run build| B1
+  B1 -->|upload artifacts| S3
+  B1 -->|write metadata| ArtifactDB
+  ArtifactDB --> DB
+  S3 --> CDN
+  CDN --> Router
+  Router --> LB
+  LB --> Users
+  Users --> Router
+  Router -->|dynamic runtime| RuntimePool
+  CP_API --> DASH
+  DASH --> DB
+  B1 --> Logs
+  CP_API --> Metrics
+  RuntimePool --> Traces
+  Secrets --> B1
+  Secrets --> CP_API
+  DNS --> CertMgr
+  CertMgr --> Router
+
+  classDef control fill:#e6f2ff,stroke:#0366d6;
+  classDef workers fill:#e8ffe8,stroke:#22863a;
+  class CP_API,CP_WEB,CP_AUTH,CP_SCHED control;
+  class Pool,ORCH,SandboxMgr workers;
+  class S3,CDN,ArtifactDB storage;
+  class Router,RuntimePool,LB,CertMgr edge;
+  class Logs,Metrics,Traces,Secrets obs;
+  class DASH,CLI ui;

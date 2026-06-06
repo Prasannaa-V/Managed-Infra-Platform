@@ -1,0 +1,3 @@
+-- Initial schema migration
+-- Version: 1
+-- Description: Create base tables for users, projects, builds, and deployments

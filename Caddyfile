@@ -1,0 +1,26 @@
+{
+    # Global options
+    # Authorize TLS certificate issuance dynamically via Control Plane checks
+    on_demand_tls {
+        ask http://control-plane:3000/api/domains/check
+    }
+}
+
+# Catch-all for HTTP (port 80)
+:80 {
+    reverse_proxy router:8000
+}
+
+# Local development localhost domains (automatic local TLS)
+*.localhost {
+    tls internal
+    reverse_proxy router:8000
+}
+
+# Catch-all for HTTPS (port 443) for public custom domains
+:443 {
+    tls {
+        on_demand
+    }
+    reverse_proxy router:8000
+}

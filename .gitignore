@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+.env.local
+.DS_Store
+*.log
+pnpm-lock.yaml
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+.turbo/
+.next/
+out/
+scratch/
+lost-and-found-repo/

@@ -1,0 +1,49 @@
+sequenceDiagram
+  autonumber
+  participant Dev as Developer
+  participant Git as GitProvider
+  participant Web as WebhookReceiver
+  participant CP as ControlPlane_API
+  participant Q as RedisQueue
+  participant Orch as Orchestrator
+  participant Pool as BuilderPool
+  participant Sand as SandboxMgr
+  participant B as BuilderContainer
+  participant S3 as ObjectStorage
+  participant DB as Postgres
+  participant Router as EdgeRouter
+  participant User as Client
+  participant CDN as CDN
+  participant Logs as LogsBackend
+
+  Dev->>Git: Push commit
+  Git->>Web: POST /webhook (signed)
+  Web->>CP: Validate signature, extract payload
+  CP->>DB: Create build + deployment records
+  CP->>Q: Enqueue build job (payload + idempotency key)
+  Q->>Orch: Job available
+  Orch->>Pool: Select available builder
+  Pool->>Sand: Request sandbox
+  Sand->>B: Spawn isolated container
+  B->>S3: Pull base cache layers (optional)
+  B->>B: Git clone (shallow)
+  B->>B: Install deps (with cache)
+  B->>B: Run build command
+  B->>Logs: Stream logs
+  alt Success
+    B->>S3: Upload artifacts
+    B->>DB: Insert artifact metadata
+    B->>CP: Mark deployment active
+    CP->>Router: Invalidate cache / notify
+  else Failure
+    B->>DB: Write failed build status + logs
+    CP->>Dashboard: Notify failure
+  end
+  User->>Router: HTTP request (Host header)
+  Router->>CDN: Check cache
+  alt Cache hit
+    CDN->>User: Return cached artifact
+  else Cache miss
+    Router->>S3: Fetch artifact
+    Router->>User: Return asset
+  end
